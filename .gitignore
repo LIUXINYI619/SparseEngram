@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+outputs/
+*.sqlite
+*.tmp
+.DS_Store
+studio_data/
+*.db
+*.db-wal
+*.db-shm
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Downloaded models, caches and runtime output
+models/
+model_cache/
+.cache/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.log
+*.sqlite-wal
+*.sqlite-shm

@@ -1,0 +1,196 @@
+[
+  {
+    "id": "sample/factual_explicit_2024",
+    "task_family": "factual_question_answering",
+    "cue_group": "explicit",
+    "question": "Who was responsible for Project Atlas in 2024?",
+    "answer": [
+      "Zhang San"
+    ],
+    "paragraphs": [
+      {
+        "title": "Project Atlas",
+        "text": "Project Atlas is a logistics platform commissioned by Orion Logistics. Zhang San was responsible for Project Atlas in 2024.",
+        "is_supporting": true
+      }
+    ]
+  },
+  {
+    "id": "sample/factual_explicit_2025",
+    "task_family": "stage_wise_knowledge_updates",
+    "cue_group": "explicit",
+    "question": "Who was responsible for Project Atlas in 2025?",
+    "answer": [
+      "Li Si"
+    ],
+    "paragraphs": [
+      {
+        "title": "Project Atlas handover",
+        "text": "In 2025, Zhang San was no longer responsible for Project Atlas. Li Si took over the project during the deployment phase.",
+        "is_supporting": true
+      }
+    ]
+  },
+  {
+    "id": "sample/factual_omitted_cue",
+    "task_family": "stage_wise_knowledge_updates",
+    "cue_group": "omitted",
+    "question": "Who is responsible for Project Atlas?",
+    "answer": [
+      "Zhang San in 2024 and Li Si in 2025"
+    ],
+    "answer_aliases": [
+      "Li Si",
+      "Zhang San"
+    ],
+    "paragraphs": [
+      {
+        "title": "Project Atlas",
+        "text": "Project Atlas is a logistics platform commissioned by Orion Logistics. Zhang San was responsible for Project Atlas in 2024.",
+        "is_supporting": true
+      },
+      {
+        "title": "Project Atlas handover",
+        "text": "In 2025, Zhang San was no longer responsible for Project Atlas. Li Si took over the project during the deployment phase.",
+        "is_supporting": true
+      }
+    ]
+  },
+  {
+    "id": "sample/chain_two_hop",
+    "task_family": "consecutive_relation_reasoning",
+    "cue_group": "none",
+    "question": "In which city is the company that commissioned Project Atlas headquartered?",
+    "answer": [
+      "Hangzhou"
+    ],
+    "paragraphs": [
+      {
+        "title": "Project Atlas",
+        "text": "Project Atlas is a logistics platform commissioned by Orion Logistics. Zhang San was responsible for Project Atlas in 2024.",
+        "is_supporting": true
+      },
+      {
+        "title": "Orion Logistics",
+        "text": "Orion Logistics is a freight company headquartered in Hangzhou. It was founded in 2009 by Chen Yu.",
+        "is_supporting": true
+      }
+    ]
+  },
+  {
+    "id": "sample/chain_three_hop",
+    "task_family": "consecutive_relation_reasoning",
+    "cue_group": "none",
+    "question": "Which university did the founder of the company that commissioned Project Atlas attend?",
+    "answer": [
+      "Zhejiang University"
+    ],
+    "paragraphs": [
+      {
+        "title": "Project Atlas",
+        "text": "Project Atlas is a logistics platform commissioned by Orion Logistics. Zhang San was responsible for Project Atlas in 2024.",
+        "is_supporting": true
+      },
+      {
+        "title": "Orion Logistics",
+        "text": "Orion Logistics is a freight company headquartered in Hangzhou. It was founded in 2009 by Chen Yu.",
+        "is_supporting": true
+      },
+      {
+        "title": "Chen Yu",
+        "text": "Chen Yu studied engineering at Zhejiang University before founding Orion Logistics.",
+        "is_supporting": true
+      }
+    ]
+  },
+  {
+    "id": "sample/chain_with_scene",
+    "task_family": "consecutive_relation_reasoning",
+    "cue_group": "explicit",
+    "question": "Where did the person who took over Project Atlas in 2025 work before joining it?",
+    "answer": [
+      "Nimbus Labs"
+    ],
+    "paragraphs": [
+      {
+        "title": "Project Atlas handover",
+        "text": "In 2025, Zhang San was no longer responsible for Project Atlas. Li Si took over the project during the deployment phase.",
+        "is_supporting": true
+      },
+      {
+        "title": "Li Si",
+        "text": "Before joining Project Atlas, Li Si worked at Nimbus Labs, a research institute in Nanjing.",
+        "is_supporting": true
+      }
+    ]
+  },
+  {
+    "id": "sample/factual_explicit_boreal_2024",
+    "task_family": "factual_question_answering",
+    "cue_group": "explicit",
+    "question": "Who led Project Boreal in 2024?",
+    "answer": [
+      "Wang Wu"
+    ],
+    "paragraphs": [
+      {
+        "title": "Project Boreal",
+        "text": "Project Boreal is a weather sensing program. In 2024, Wang Wu led Project Boreal in Shenzhen.",
+        "is_supporting": true
+      }
+    ]
+  },
+  {
+    "id": "sample/partial_cue_boreal_location",
+    "task_family": "stage_wise_knowledge_updates",
+    "cue_group": "partial",
+    "question": "In which city did Project Boreal operate in 2025?",
+    "answer": [
+      "Guangzhou"
+    ],
+    "paragraphs": [
+      {
+        "title": "Project Boreal expansion",
+        "text": "In 2025, Project Boreal moved its operations to Guangzhou, where Zhao Liu became its lead.",
+        "is_supporting": true
+      }
+    ]
+  },
+  {
+    "id": "sample/complex_boreal_change",
+    "task_family": "complex_content_understanding",
+    "cue_group": "explicit",
+    "question": "How did the lead and the city of Project Boreal change between 2024 and 2025?",
+    "answer": [
+      "Wang Wu led it in Shenzhen in 2024; Zhao Liu led it in Guangzhou in 2025"
+    ],
+    "paragraphs": [
+      {
+        "title": "Project Boreal",
+        "text": "Project Boreal is a weather sensing program. In 2024, Wang Wu led Project Boreal in Shenzhen.",
+        "is_supporting": true
+      },
+      {
+        "title": "Project Boreal expansion",
+        "text": "In 2025, Project Boreal moved its operations to Guangzhou, where Zhao Liu became its lead.",
+        "is_supporting": true
+      }
+    ]
+  },
+  {
+    "id": "sample/multi_year_passage",
+    "task_family": "factual_question_answering",
+    "cue_group": "explicit",
+    "question": "Which project did the 2023 annual review praise?",
+    "answer": [
+      "Project Atlas"
+    ],
+    "paragraphs": [
+      {
+        "title": "Annual reviews",
+        "text": "The 2023 annual review praised Project Atlas for its pilot run. The 2024 annual review noted that Project Boreal exceeded its sensing targets.",
+        "is_supporting": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,8 @@
+# Pins the GPU stack tested with NV-Embed-v2's model code (same as HippoRAG's environment).
+# Usage:
+#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu124
+#   pip install -e ".[web,local,nvembed,dev]" -c constraints/gpu-cu124.txt
+torch==2.5.1+cu124
+transformers==4.45.2
+# transformers 4.45.2 requires huggingface-hub < 1.0 (newer datasets releases pull in hub 2.x).
+huggingface-hub>=0.23.2,<1.0
