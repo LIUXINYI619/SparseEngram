@@ -1,4 +1,4 @@
-// DOM helpers, shared widgets and Chinese labels. All text goes through textContent (no innerHTML).
+// DOM helpers, shared widgets and Japanese labels. All text goes through textContent (no innerHTML).
 import { icon } from './icons.js';
 
 export { icon };
@@ -49,9 +49,9 @@ export function fmtTime(seconds) {
 export function fmtRelative(seconds) {
   if (!seconds) return '';
   const delta = Date.now() / 1000 - seconds;
-  if (delta < 60) return '刚刚';
-  if (delta < 3600) return `${Math.floor(delta / 60)} 分钟前`;
-  if (delta < 86400) return `${Math.floor(delta / 3600)} 小时前`;
+  if (delta < 60) return 'たった今';
+  if (delta < 3600) return `${Math.floor(delta / 60)} 分前`;
+  if (delta < 86400) return `${Math.floor(delta / 3600)} 時間前`;
   return fmtTime(seconds).slice(0, 10);
 }
 
@@ -69,7 +69,7 @@ export function fmtBytes(bytes) {
 
 export function fmtNumber(value, digits = 0) {
   if (value === null || value === undefined || Number.isNaN(value)) return '—';
-  return Number(value).toLocaleString('zh-CN', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  return Number(value).toLocaleString('ja-JP', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 }
 
 export function truncate(text, length) {
@@ -79,59 +79,59 @@ export function truncate(text, length) {
 
 // ------------------------------------------------------------------ labels
 export const DOC_STATUS = {
-  parsed: ['待写入', ''],
-  queued: ['排队中', 'info'],
-  ingesting: ['写入中', 'info'],
-  ready: ['可用', 'success'],
-  partial: ['部分失败', 'warning'],
-  failed: ['失败', 'danger'],
-  withdrawing: ['撤回中', 'info'],
-  replacing: ['替换中', 'info'],
-  superseded: ['已被新版本替换', ''],
+  parsed: ['登録待ち', ''],
+  queued: ['待機中', 'info'],
+  ingesting: ['登録中', 'info'],
+  ready: ['利用可能', 'success'],
+  partial: ['一部失敗', 'warning'],
+  failed: ['失敗', 'danger'],
+  withdrawing: ['削除中', 'info'],
+  replacing: ['差し替え中', 'info'],
+  superseded: ['新しいバージョンに差し替え済み', ''],
 };
 export const JOB_STATUS = {
-  queued: ['排队中', 'info'],
-  running: ['进行中', 'primary'],
-  succeeded: ['已完成', 'success'],
-  failed: ['失败', 'danger'],
-  cancelled: ['已取消', ''],
-  interrupted: ['已中断', 'warning'],
+  queued: ['待機中', 'info'],
+  running: ['実行中', 'primary'],
+  succeeded: ['完了', 'success'],
+  failed: ['失敗', 'danger'],
+  cancelled: ['キャンセル済み', ''],
+  interrupted: ['中断', 'warning'],
 };
 export const ORIGIN = {
-  distributed: ['分布式回忆', 'violet'],
-  direct: ['直接证据', 'primary'],
-  fallback: ['语义兜底', ''],
+  distributed: ['分散メモリからの想起', 'violet'],
+  direct: ['直接の根拠', 'primary'],
+  fallback: ['意味検索による補完', ''],
 };
 export const SCENE_LABEL = {
-  compatible: ['场景相符', 'success'],
-  incompatible: ['场景冲突', 'danger'],
-  unspecified: ['场景未说明', ''],
+  compatible: ['文脈が一致', 'success'],
+  incompatible: ['文脈が矛盾', 'danger'],
+  unspecified: ['文脈の指定なし', ''],
 };
 export const PURPOSE = {
-  cue_preparation: '情境线索准备',
-  recognition: '候选识别',
-  clue_extraction: '线索扩展',
-  answer_generation: '答案生成',
-  scene_engram_extraction: '记忆痕迹抽取',
-  connection_test: '连接测试',
+  cue_preparation: '文脈手がかりの準備',
+  recognition: '候補の判定',
+  clue_extraction: '手がかりの拡張',
+  answer_generation: '回答の生成',
+  scene_engram_extraction: '記憶痕跡の抽出',
+  connection_test: '接続テスト',
 };
 export const STOP_REASON = {
-  round_limit: '达到轮数上限',
-  no_new_material: '没有获得新的材料',
-  sufficient: '材料已经足够',
-  no_new_clues: '没有新的线索',
-  clue_error: '线索扩展失败',
-  empty_memory: '记忆为空',
+  round_limit: '検索回数の上限に到達',
+  no_new_material: '新しい資料が見つからなかったため',
+  sufficient: '回答に必要な資料が揃ったため',
+  no_new_clues: '新しい手がかりがなかったため',
+  clue_error: '手がかりの拡張に失敗',
+  empty_memory: 'メモリが空のため',
 };
 export const VARIANTS = {
-  full: '完整 SparseEngram',
-  no_priming: '无情境线索启动',
-  no_sdm: '无稀疏分布式记忆',
-  neither: '两者都关闭',
-  no_recognition: '无候选识别',
-  single_round: '单轮检索',
+  full: 'SparseEngram（全機能）',
+  no_priming: '文脈プライミングなし',
+  no_sdm: '疎分散メモリなし',
+  neither: '両方とも無効',
+  no_recognition: '候補判定なし',
+  single_round: '1回のみ検索',
 };
-export const SCENE_FIELD = { time: '时间', location: '地点', event_stage: '事件阶段', condition: '适用条件' };
+export const SCENE_FIELD = { time: '日時', location: '場所', event_stage: '出来事の段階', condition: '適用条件' };
 export const FILE_TYPE = { text: 'TXT', markdown: 'MD', pdf: 'PDF', docx: 'DOCX' };
 
 export function badge(text, tone = '', title = '') {
@@ -145,12 +145,12 @@ export function statusBadge(map, key) {
 
 export function sceneChips(scene) {
   const entries = Object.entries(scene || {}).filter(([, value]) => value);
-  if (!entries.length) return h('span', { class: 'muted small' }, '场景未说明');
+  if (!entries.length) return h('span', { class: 'muted small' }, '文脈の指定なし');
   return h('span', { class: 'row', style: { gap: '4px' } }, entries.map(([key, value]) => h('span', { class: 'chip scene' }, `${SCENE_FIELD[key] || key}：${value}`)));
 }
 
 export function triple(label) {
-  if (!label) return h('span', { class: 'muted small' }, '（已不在当前记忆中）');
+  if (!label) return h('span', { class: 'muted small' }, '（現在のメモリには存在しません）');
   return h('span', { class: 'triple' }, h('span', { class: 'strong' }, label.subject), h('span', { class: 'rel' }, label.relation), h('span', { class: 'strong' }, label.target));
 }
 
@@ -187,7 +187,7 @@ export function toast(message, tone = 'info', timeout = 4200) {
   setTimeout(() => node.remove(), timeout);
 }
 
-export function modal({ title, body, confirmText = '确定', cancelText = '取消', tone = 'primary', onConfirm }) {
+export function modal({ title, body, confirmText = '確定', cancelText = 'キャンセル', tone = 'primary', onConfirm }) {
   return new Promise((resolve) => {
     const root = document.getElementById('modal-root');
     const close = (value) => {
@@ -249,7 +249,7 @@ export function drawer({ title, subtitle, actions, body, onClose }) {
     h('div', { class: 'drawer-head' },
       h('div', { style: { flex: 1, minWidth: 0 } }, h('h2', {}, title), subtitle ? h('div', { class: 'muted small' }, subtitle) : null),
       actions || null,
-      button('', { icon: 'x', tone: 'ghost icon-only', onClick: close, title: '关闭' })),
+      button('', { icon: 'x', tone: 'ghost icon-only', onClick: close, title: '閉じる' })),
     bodyHost);
   document.addEventListener('keydown', onKey);
   root.append(backdrop, panel);
@@ -279,6 +279,6 @@ export function numberOrNull(value) {
 export function usageSummary(usage) {
   const total = (usage && usage.total) || { calls: 0, cache_hits: 0 };
   const remote = total.calls - total.cache_hits;
-  const parts = Object.entries((usage && usage.by_purpose) || {}).map(([purpose, values]) => `${PURPOSE[purpose] || purpose}：${values.calls} 次${values.cache_hits ? `（缓存 ${values.cache_hits}）` : ''}`);
-  return { text: total.calls ? `调用模型 ${total.calls} 次${total.cache_hits ? `（远程 ${remote}，缓存 ${total.cache_hits}）` : ''}` : '未调用远程模型', detail: parts.join('\n') || '本次没有调用远程模型' };
+  const parts = Object.entries((usage && usage.by_purpose) || {}).map(([purpose, values]) => `${PURPOSE[purpose] || purpose}：${values.calls} 回${values.cache_hits ? `（キャッシュ ${values.cache_hits} 回）` : ''}`);
+  return { text: total.calls ? `モデル呼び出し ${total.calls} 回${total.cache_hits ? `（リモート ${remote} 回、キャッシュ ${total.cache_hits} 回）` : ''}` : 'リモートモデルの呼び出しなし', detail: parts.join('\n') || '今回はリモートモデルを呼び出していません' };
 }

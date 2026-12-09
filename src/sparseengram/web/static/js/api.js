@@ -15,7 +15,7 @@ async function request(method, url, body, isForm = false) {
   try {
     response = await fetch(url, options);
   } catch (error) {
-    throw new Error('无法连接到本机服务，请确认 SparseEngram Studio 仍在运行。');
+    throw new Error('ローカルサービスに接続できません。SparseEngram Studio が起動しているか確認してください。');
   }
   const text = await response.text();
   let data = null;

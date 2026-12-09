@@ -1,7 +1,7 @@
-// 知识问答: questions, answers, reference passages and chat history.
+// 資料に質問: questions, answers, reference passages and chat history.
 import { api } from '../api.js';
 import {
-  ORIGIN, SCENE_LABEL, STOP_REASON, VARIANTS, alertBox, badge, button, clear, emptyState, fmtRelative, fmtTime,
+  ORIGIN, SCENE_FIELD, SCENE_LABEL, STOP_REASON, VARIANTS, alertBox, badge, button, clear, emptyState, fmtRelative, fmtTime,
   h, icon, modal, segmented, spinner, statusBadge, toast, truncate, usageSummary,
 } from '../dom.js';
 
@@ -11,8 +11,8 @@ let els = {};
 let unsubscribe = null;
 
 export default {
-  title: '知识问答',
-  subtitle: '根据本地记忆中的资料作答，并附上可以核对的原文',
+  title: '資料に質問',
+  subtitle: 'ローカルメモリの資料をもとに回答し、根拠となる原文を表示します',
   flush: true,
   async render(root, context) {
     ctx = context;
@@ -41,7 +41,7 @@ function build(root) {
   els.input = h('textarea', {
     class: 'textarea',
     rows: 2,
-    placeholder: '输入问题，Enter 发送，Shift+Enter 换行。可以在问题里写明时间、地点等条件，例如“2024 年谁负责 Atlas 项目？”',
+    placeholder: '質問を入力してください。Enter で送信、Shift+Enter で改行できます。日時や場所などの条件も指定できます。例：「2024年の Atlas プロジェクトの担当者は誰ですか？」',
     onkeydown: (event) => {
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
@@ -50,13 +50,13 @@ function build(root) {
     },
   });
   els.modeHint = h('span', { class: 'muted small' });
-  els.send = button('发送', { icon: 'send', tone: 'primary', onClick: send });
-  const variantSelect = h('select', { class: 'select sm', style: { width: '170px' }, title: '检索变体（用于对比实验）', onchange: (event) => { state.variant = event.target.value; } },
+  els.send = button('送信', { icon: 'send', tone: 'primary', onClick: send });
+  const variantSelect = h('select', { class: 'select sm', style: { width: '170px' }, title: '検索方式（比較実験用）', onchange: (event) => { state.variant = event.target.value; } },
     Object.entries(VARIANTS).map(([key, label]) => h('option', { value: key, selected: key === state.variant }, label)));
   const composer = h('div', { class: 'composer' }, h('div', { class: 'composer-inner' },
     els.input,
     h('div', { class: 'bar-row' },
-      segmented([['answer', '检索并回答'], ['recall', '仅检索原文']], state.mode, (mode) => { state.mode = mode; renderModeHint(); }),
+      segmented([['answer', '検索して回答'], ['recall', '原文検索のみ']], state.mode, (mode) => { state.mode = mode; renderModeHint(); }),
       variantSelect,
       els.modeHint,
       h('span', { style: { flex: 1 } }),
@@ -65,14 +65,14 @@ function build(root) {
 
   root.append(h('div', { class: 'chat' },
     h('div', { class: 'conv-list' },
-      h('div', { class: 'head' }, button('新的对话', { icon: 'plus', tone: 'primary', onClick: () => ctx.app.navigate('#/chat') })),
+      h('div', { class: 'head' }, button('新しいチャット', { icon: 'plus', tone: 'primary', onClick: () => ctx.app.navigate('#/chat') })),
       els.convItems),
     h('div', { class: 'chat-main' }, els.banner, els.scroller, composer)));
 }
 
 function renderModeHint() {
   els.modeHint.textContent = state.mode === 'recall'
-    ? '仅检索也会调用远程模型准备情境线索、识别候选和扩展线索'
+    ? '原文検索のみの場合も、文脈手がかりの準備・候補の判定・手がかりの拡張にリモートモデルを使用します'
     : '';
 }
 
@@ -81,10 +81,10 @@ function renderBanner(status) {
   clear(els.banner);
   if (!status) return;
   if (status.memory.error) els.banner.append(alertBox('danger', status.memory.error));
-  if (status.encoder.state === 'loading' || status.encoder.state === 'not_loaded') els.banner.append(alertBox('info', '语义编码器正在加载，加载完成后才能检索。'));
-  if (status.encoder.state === 'error') els.banner.append(alertBox('danger', h('span', {}, `语义编码器加载失败：${status.encoder.error}。`, h('a', { href: '#/settings' }, '前往模型设置'))));
-  if (!status.llm.available) els.banner.append(alertBox('warning', h('span', {}, `远程大语言模型不可用（${status.llm.reason}）。仍可检索原文，但无法生成答案、识别候选。`, h('a', { href: '#/settings' }, '配置远程模型'))));
-  if (!status.memory.error && status.memory.passages === 0) els.banner.append(alertBox('info', h('span', {}, '记忆中还没有资料。', h('a', { href: '#/documents' }, '先去上传资料'), '，写入完成后即可提问。')));
+  if (status.encoder.state === 'loading' || status.encoder.state === 'not_loaded') els.banner.append(alertBox('info', '意味エンコーダーを読み込んでいます。読み込みが完了すると検索できます。'));
+  if (status.encoder.state === 'error') els.banner.append(alertBox('danger', h('span', {}, `意味エンコーダーを読み込めませんでした：${status.encoder.error}。`, h('a', { href: '#/settings' }, 'モデル設定を開く'))));
+  if (!status.llm.available) els.banner.append(alertBox('warning', h('span', {}, `リモートの大規模言語モデルを利用できません（${status.llm.reason}）。原文は検索できますが、回答の生成や候補の判定はできません。`, h('a', { href: '#/settings' }, 'リモートモデルを設定'))));
+  if (!status.memory.error && status.memory.passages === 0) els.banner.append(alertBox('info', h('span', {}, 'メモリに資料が登録されていません。', h('a', { href: '#/documents' }, '資料をアップロード'), 'して、登録が完了したら質問してください。')));
 }
 
 // ------------------------------------------------------------------ conversations
@@ -100,7 +100,7 @@ async function loadConversations() {
 function renderConversations() {
   clear(els.convItems);
   if (!state.conversations.length) {
-    els.convItems.append(h('div', { class: 'muted small', style: { padding: '14px' } }, '还没有对话记录。'));
+    els.convItems.append(h('div', { class: 'muted small', style: { padding: '14px' } }, 'チャット履歴はありません。'));
     return;
   }
   for (const conversation of state.conversations) {
@@ -111,16 +111,16 @@ function renderConversations() {
     icon('chat', 15),
     h('div', { style: { flex: 1, minWidth: 0 } },
       h('div', { class: 'title ellipsis', title: conversation.title }, conversation.title),
-      h('div', { class: 'meta' }, `${conversation.questions} 个问题 · ${fmtRelative(conversation.updated_at)}`)),
-    button('', { icon: 'edit', tone: 'ghost icon-only sm del', title: '重命名', onClick: (event) => { event.stopPropagation(); rename(conversation); } }),
-    button('', { icon: 'trash', tone: 'ghost icon-only sm del', title: '删除对话', onClick: (event) => { event.stopPropagation(); remove(conversation); } })));
+      h('div', { class: 'meta' }, `質問 ${conversation.questions} 件 · ${fmtRelative(conversation.updated_at)}`)),
+    button('', { icon: 'edit', tone: 'ghost icon-only sm del', title: '名前を変更', onClick: (event) => { event.stopPropagation(); rename(conversation); } }),
+    button('', { icon: 'trash', tone: 'ghost icon-only sm del', title: 'チャットを削除', onClick: (event) => { event.stopPropagation(); remove(conversation); } })));
   }
 }
 
 async function rename(conversation) {
   const input = h('input', { class: 'input', value: conversation.title });
   await modal({
-    title: '重命名对话',
+    title: 'チャット名を変更',
     body: input,
     confirmText: '保存',
     onConfirm: async () => {
@@ -132,9 +132,9 @@ async function rename(conversation) {
 
 async function remove(conversation) {
   await modal({
-    title: '删除对话',
-    body: `删除「${conversation.title}」及其全部问答记录？记忆中的资料不受影响。`,
-    confirmText: '删除',
+    title: 'チャットを削除',
+    body: `「${conversation.title}」とすべてのやり取りを削除しますか？メモリ内の資料はそのまま残ります。`,
+    confirmText: '削除',
     tone: 'danger',
     onConfirm: async () => {
       await api.del(`/api/conversations/${conversation.id}`);
@@ -163,11 +163,11 @@ async function loadMessages() {
 
 function welcome() {
   return h('div', { class: 'card', style: { marginTop: '24px' } }, h('div', { class: 'card-body' },
-    emptyState('chat', '向你的本地记忆提问',
+    emptyState('chat', 'ローカルメモリの資料に質問してみましょう',
       h('div', { class: 'stack', style: { maxWidth: '560px', margin: '0 auto', textAlign: 'left' } },
-        h('div', {}, '每次提问会依次进行：情境线索准备 → 语义选择与候选识别 → 稀疏联想回忆 → 必要时追加一轮 → 根据原文作答。'),
-        h('div', {}, '答案下方列出参考原文（来源资料、页码、写入阶段）和本次实际调用远程模型的次数；“检索过程”可以展开每一轮的细节。'),
-        h('div', { class: 'muted small' }, '提示：问题中明确写出的时间、地点、阶段会作为情境线索，用来优先选择场景相符的记录；没写出的条件不会被猜测。')))));
+        h('div', {}, '質問すると、文脈手がかりの準備 → 意味検索と候補の判定 → 疎分散メモリによる連想想起の順に処理します。必要に応じて検索を繰り返し、原文をもとに回答します。'),
+        h('div', {}, '回答の下に、参照した原文（出典資料・ページ・登録ステージ）とリモートモデルの呼び出し回数を表示します。「検索の流れ」を開くと、各回の処理を確認できます。'),
+        h('div', { class: 'muted small' }, '質問に日時・場所・段階を明記すると、文脈手がかりとして使われ、条件に合う記録が優先されます。明記されていない条件は推測しません。')))));
 }
 
 function userBubble(text) {
@@ -194,15 +194,15 @@ export function sourceCard(source) {
       h('span', { class: 'tag' }, `P${source.rank}`),
       first
         ? h('span', { class: 'strong' }, icon('files', 13), ` ${first.title}`, first.version > 1 ? ` v${first.version}` : '')
-        : h('span', { class: 'muted' }, '（来源资料已撤回）'),
-      first && first.page ? h('span', { class: 'muted' }, `第 ${first.page} 页`) : null,
-      source.stage ? h('span', { class: 'muted' }, `写入阶段 ${source.stage}`) : null,
-      documents.length > 1 ? h('span', { class: 'muted', title: documents.slice(1).map((d) => d.title).join('、') }, `另有 ${documents.length - 1} 个来源`) : null,
-      first && first.time_note ? h('span', { class: 'chip', title: '资料时间说明（仅作记录，不作为场景条件）' }, `资料时间：${first.time_note}`) : null,
+        : h('span', { class: 'muted' }, '（出典資料は削除済みです）'),
+      first && first.page ? h('span', { class: 'muted' }, `${first.page} ページ`) : null,
+      source.stage ? h('span', { class: 'muted' }, `登録ステージ ${source.stage}`) : null,
+      documents.length > 1 ? h('span', { class: 'muted', title: documents.slice(1).map((d) => d.title).join('、') }, `ほか ${documents.length - 1} 件の出典`) : null,
+      first && first.time_note ? h('span', { class: 'chip', title: '資料の時期に関するメモ（記録用。文脈条件には使用しません）' }, `資料の時期：${first.time_note}`) : null,
       h('span', { style: { flex: 1 } }),
       source.scene_label ? statusBadge(SCENE_LABEL, source.scene_label) : null,
-      badge(originText, originTone, '这段原文进入证据池的途径'),
-      h('span', { class: 'mono muted', title: '支持度（分布式回忆）或语义得分（兜底）' }, source.score.toFixed(4))),
+      badge(originText, originTone, 'この原文が根拠候補に追加された経路'),
+      h('span', { class: 'mono muted', title: '支持度（分散メモリからの想起）または意味類似度スコア（補完検索）' }, source.score.toFixed(4))),
     body);
 }
 
@@ -212,21 +212,21 @@ function processSummary(payload) {
   const conditions = Object.entries(cues.conditions || {});
   const rejected = Object.entries(cues.rejected || {}).filter(([key]) => !key.startsWith('_'));
   const rows = (trace.rounds || []).map((round) => h('li', {},
-    `第 ${round.index} 轮：候选 ${round.candidate_pool.length} 条，识别 ${round.recognized.length} 条`,
-    round.conflicts.length ? `，场景冲突 ${round.conflicts.length} 条` : '',
-    round.sparse_recall_available ? `，激活 ${round.activated_locations.length} 个存储位置` : '，未进行稀疏联想回忆',
-    round.used_fallback ? '（使用语义兜底）' : '',
-    `，新增原文 ${round.new_passages.length} 段`,
-    round.clues.length ? `；线索：${round.clues.join('、')}` : ''));
+    `${round.index} 回目：候補 ${round.candidate_pool.length} 件、手がかりと判定 ${round.recognized.length} 件`,
+    round.conflicts.length ? `、文脈の矛盾 ${round.conflicts.length} 件` : '',
+    round.sparse_recall_available ? `、活性化した記憶位置 ${round.activated_locations.length} 件` : '、疎分散メモリによる連想想起なし',
+    round.used_fallback ? '（意味検索で補完）' : '',
+    `、追加された原文 ${round.new_passages.length} 件`,
+    round.clues.length ? `／手がかり：${round.clues.join('、')}` : ''));
   const usage = usageSummary(payload.usage);
   return h('div', { class: 'stack small' },
-    h('div', { class: 'row' }, h('span', { class: 'muted' }, '情境线索：'),
-      conditions.length ? conditions.map(([key, value]) => h('span', { class: 'chip scene' }, `${key}：${value}`)) : h('span', { class: 'muted' }, '问题中没有明确的场景条件（不调整排序）'),
-      rejected.map(([key, value]) => h('span', { class: 'chip struck', title: '问题中没有依据，未采用' }, `${key}：${value}`))),
+    h('div', { class: 'row' }, h('span', { class: 'muted' }, '文脈手がかり：'),
+      conditions.length ? conditions.map(([key, value]) => h('span', { class: 'chip scene' }, `${SCENE_FIELD[key] || key}：${value}`)) : h('span', { class: 'muted' }, '質問に文脈条件の明記がないため、順位は調整していません'),
+      rejected.map(([key, value]) => h('span', { class: 'chip struck', title: '質問中に根拠がないため不採用' }, `${SCENE_FIELD[key] || key}：${value}`))),
     h('ul', { style: { margin: 0, paddingLeft: '18px' } }, rows),
-    h('div', {}, h('span', { class: 'muted' }, '结束原因：'), STOP_REASON[trace.stop_reason] || trace.stop_reason || '—'),
+    h('div', {}, h('span', { class: 'muted' }, '終了理由：'), STOP_REASON[trace.stop_reason] || trace.stop_reason || '—'),
     h('div', { class: 'pre muted' }, usage.detail),
-    h('div', {}, h('a', { href: `#/diagnostics/${payload.message_id || ''}` }, '在运行诊断中查看完整记录 →')));
+    h('div', {}, h('a', { href: `#/diagnostics/${payload.message_id || ''}` }, '実行ログですべての記録を確認 →')));
 }
 
 function assistantCard(message) {
@@ -237,17 +237,17 @@ function assistantCard(message) {
   const show = { sources: payload.mode === 'recall' || sources.length <= 4, process: false, response: false };
 
   const answerNode = payload.mode === 'answer'
-    ? h('div', { class: `answer ${payload.answer ? '' : 'none'}` }, payload.answer || '没有生成答案。')
-    : h('div', { class: 'answer none' }, `仅检索：找到 ${sources.length} 段参考原文。`);
+    ? h('div', { class: `answer ${payload.answer ? '' : 'none'}` }, payload.answer || '回答は生成されませんでした。')
+    : h('div', { class: 'answer none' }, `原文検索のみ：参考となる原文が ${sources.length} 件見つかりました。`);
 
   const renderSections = () => {
     clear(sections);
     if (show.sources) {
       sections.append(h('div', { class: 'msg-section' },
-        sources.length ? sources.map(sourceCard) : h('div', { class: 'muted small' }, '没有检索到相关原文。')));
+        sources.length ? sources.map(sourceCard) : h('div', { class: 'muted small' }, '関連する原文は見つかりませんでした。')));
     }
     if (show.process) sections.append(h('div', { class: 'msg-section' }, processSummary(payload)));
-    if (show.response && payload.response) sections.append(h('div', { class: 'msg-section' }, h('div', { class: 'muted small', style: { marginBottom: '6px' } }, '模型回复全文（含其引用的材料编号）'), h('div', { class: 'pre small' }, payload.response)));
+    if (show.response && payload.response) sections.append(h('div', { class: 'msg-section' }, h('div', { class: 'muted small', style: { marginBottom: '6px' } }, 'モデルの応答全文（引用した資料番号を含む）'), h('div', { class: 'pre small' }, payload.response)));
   };
   const toggle = (key, label, iconName) => button(label, {
     size: 'sm', tone: 'ghost', icon: iconName,
@@ -258,20 +258,20 @@ function assistantCard(message) {
     answerNode,
     payload.error ? h('div', { style: { padding: '0 18px 10px' } }, alertBox('danger', payload.error)) : null,
     h('div', { class: 'msg-meta' },
-      badge(payload.mode === 'answer' ? '检索并回答' : '仅检索', 'primary'),
+      badge(payload.mode === 'answer' ? '検索して回答' : '検索のみ', 'primary'),
       payload.variant && payload.variant !== 'full' ? badge(VARIANTS[payload.variant] || payload.variant, 'violet') : null,
-      badge(`参考原文 ${sources.length} 段`, ''),
-      badge(`${(payload.trace && payload.trace.rounds || []).length} 轮检索`, ''),
+      badge(`参照原文 ${sources.length} 件`, ''),
+      badge(`検索 ${(payload.trace && payload.trace.rounds || []).length} 回`, ''),
       badge(usage.text, (payload.usage && payload.usage.total.calls) ? 'warning' : '', usage.detail),
       badge(`${(payload.latency_seconds || 0).toFixed(1)} 秒`, ''),
-      payload.memory_version ? badge(`记忆 ${payload.memory_version}`, 'outline') : null,
+      payload.memory_version ? badge(`メモリ ${payload.memory_version}`, 'outline') : null,
       h('span', { class: 'muted small', style: { marginLeft: 'auto' } }, fmtTime(message.created_at))),
     h('div', { class: 'msg-actions' },
-      toggle('sources', '参考原文', 'files'),
-      toggle('process', '检索过程', 'activity'),
-      payload.mode === 'answer' && payload.response ? toggle('response', '模型回复全文', 'eye') : null,
+      toggle('sources', '参照原文', 'files'),
+      toggle('process', '検索の流れ', 'activity'),
+      payload.mode === 'answer' && payload.response ? toggle('response', 'モデルの応答全文', 'eye') : null,
       h('span', { style: { flex: 1 } }),
-      button('运行诊断', { size: 'sm', tone: 'ghost', icon: 'chevronRight', onClick: () => ctx.app.navigate(`#/diagnostics/${message.id}`) })),
+      button('実行ログ', { size: 'sm', tone: 'ghost', icon: 'chevronRight', onClick: () => ctx.app.navigate(`#/diagnostics/${message.id}`) })),
     sections);
 }
 
@@ -283,7 +283,7 @@ async function send() {
   els.send.disabled = true;
   if (!state.conversationId) clear(els.messages);
   const pendingUser = userBubble(question);
-  const pending = h('div', { class: 'msg-assistant' }, h('div', { class: 'typing' }, spinner(), state.mode === 'answer' ? '正在检索记忆并生成答案…' : '正在检索记忆…'));
+  const pending = h('div', { class: 'msg-assistant' }, h('div', { class: 'typing' }, spinner(), state.mode === 'answer' ? 'メモリを検索して回答を生成しています…' : 'メモリを検索しています…'));
   els.messages.append(pendingUser, pending);
   els.input.value = '';
   scrollToEnd();

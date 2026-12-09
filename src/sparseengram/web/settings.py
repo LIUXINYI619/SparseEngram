@@ -121,24 +121,24 @@ class StudioSettings:
 
     def with_section(self, name: str, values: Dict[str, Any]) -> "StudioSettings":
         if name not in self.SECTIONS:
-            raise ValueError(f"Unknown settings section {name!r}.")
+            raise ValueError(f"不明な設定項目です：{name!r}")
         section = getattr(self, name)
         known = {item.name for item in fields(section)}
         unknown = set(values) - known
         if unknown:
-            raise ValueError(f"Unknown {name} settings: {', '.join(sorted(unknown))}")
+            raise ValueError(f"{name} に不明な設定があります：{', '.join(sorted(unknown))}")
         return replace(self, **{name: replace(section, **values)})
 
     def to_engram_config(self, data_dir: str) -> EngramConfig:
         """Build the core configuration; raises ValueError for invalid values."""
         encoder = self.encoder
         if encoder.provider not in ENCODER_PROVIDER_CHOICES:
-            raise ValueError(f"编码器类型必须是 {ENCODER_PROVIDER_CHOICES} 之一。")
+            raise ValueError(f"エンコーダーの種類は {ENCODER_PROVIDER_CHOICES} のいずれかを指定してください。")
         if (
             encoder.device not in ENCODER_DEVICES
             or encoder.precision not in ENCODER_PRECISIONS
         ):
-            raise ValueError("编码器设备或精度无效。")
+            raise ValueError("エンコーダーのデバイスまたは計算精度が無効です。")
         return EngramConfig(
             llm_name=self.llm.name,
             llm_base_url=self.llm.base_url or None,

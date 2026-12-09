@@ -339,7 +339,7 @@ def test_restart_discards_unfinished_version_and_restores_documents(tmp_path):
     try:
         assert not os.path.exists(leftover.path)
         assert any("unfinished" in note for note in restarted.notices)
-        assert any("未完成" in note for note in restarted.notices)
+        assert any("完了していませんでした" in note for note in restarted.notices)
         assert restarted.repo.get_document(document["id"])["status"] == "parsed"
         assert restarted.repo.get_job(job["id"])["status"] == "interrupted"
     finally:

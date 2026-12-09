@@ -70,7 +70,7 @@ def file_type_for(filename: str) -> str:
     extension = os.path.splitext(filename)[1].lower()
     if extension not in SUPPORTED_TYPES:
         raise DocumentParseError(
-            f"不支持的文件类型 {extension or '(无扩展名)'}；支持 TXT、Markdown、PDF、DOCX。"
+            f"ファイル形式 {extension or '（拡張子なし）'} には対応していません。TXT・Markdown・PDF・DOCX を使用してください。"
         )
     return SUPPORTED_TYPES[extension]
 
@@ -100,9 +100,9 @@ def _decode_text(data: bytes, warnings: List[str]) -> str:
         except UnicodeDecodeError:
             continue
         if encoding != "utf-8-sig":
-            warnings.append(f"文本按 {encoding} 编码读取。")
+            warnings.append(f"テキストを {encoding} として読み込みました。")
         return text
-    warnings.append("无法识别文本编码，已按 latin-1 读取，部分字符可能不正确。")
+    warnings.append("文字コードを判別できなかったため、latin-1 として読み込みました。一部の文字が正しく表示されない可能性があります。")
     return data.decode("latin-1")
 
 
@@ -110,11 +110,11 @@ def _parse_pdf(data: bytes, warnings: List[str]) -> ParsedDocument:
     try:
         from pypdf import PdfReader
     except ImportError as exc:
-        raise DocumentParseError("解析 PDF 需要安装 pypdf：pip install pypdf") from exc
+        raise DocumentParseError("PDFの読み取りには pypdf が必要です。インストール：pip install pypdf") from exc
     try:
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted and not reader.decrypt(""):
-            raise DocumentParseError("PDF 已加密，无法读取。")
+            raise DocumentParseError("PDFが暗号化されているため読み取れません。")
         blocks, empty_pages = [], []
         for number, page in enumerate(reader.pages, start=1):
             text = _clean(page.extract_text() or "")
@@ -125,16 +125,16 @@ def _parse_pdf(data: bytes, warnings: List[str]) -> ParsedDocument:
     except DocumentParseError:
         raise
     except Exception as exc:
-        raise DocumentParseError(f"PDF 解析失败：{exc}") from exc
+        raise DocumentParseError(f"PDFの解析に失敗しました：{exc}") from exc
     if not blocks:
         raise DocumentParseError(
-            "PDF 中没有可提取的文字层（可能是扫描件），请先进行 OCR。"
+            "PDFに抽出可能なテキストがありません。スキャン画像の可能性があります。先にOCR処理を行ってください。"
         )
     if empty_pages:
         shown = ", ".join(map(str, empty_pages[:10])) + (
             " ..." if len(empty_pages) > 10 else ""
         )
-        warnings.append(f"{len(empty_pages)} 页没有文字层（第 {shown} 页），已跳过。")
+        warnings.append(f"テキストのない {len(empty_pages)} ページ（{shown} ページ）をスキップしました。")
     return ParsedDocument(
         "pdf", blocks, page_count=len(reader.pages), warnings=warnings
     )
@@ -147,12 +147,12 @@ def _parse_docx(data: bytes, warnings: List[str]) -> ParsedDocument:
         from docx.text.paragraph import Paragraph
     except ImportError as exc:
         raise DocumentParseError(
-            "解析 DOCX 需要安装 python-docx：pip install python-docx"
+            "DOCXの読み取りには python-docx が必要です。インストール：pip install python-docx"
         ) from exc
     try:
         document = docx.Document(io.BytesIO(data))
     except Exception as exc:
-        raise DocumentParseError(f"DOCX 解析失败：{exc}") from exc
+        raise DocumentParseError(f"DOCXの解析に失敗しました：{exc}") from exc
     parts: List[str] = []
     for element in document.element.body.iterchildren():
         tag = element.tag.rsplit("}", 1)[-1]
@@ -176,14 +176,14 @@ def _parse_docx(data: bytes, warnings: List[str]) -> ParsedDocument:
                 parts.append("\n".join(rows))
     text = _clean("\n\n".join(parts))
     if not text:
-        raise DocumentParseError("DOCX 中没有可提取的文字。")
+        raise DocumentParseError("DOCXに抽出可能なテキストがありません。")
     return ParsedDocument("docx", [TextBlock(text=text)], warnings=warnings)
 
 
 def parse_document(filename: str, data: bytes) -> ParsedDocument:
     file_type = file_type_for(filename)
     if not data:
-        raise DocumentParseError("文件为空。")
+        raise DocumentParseError("ファイルが空です。")
     warnings: List[str] = []
     if file_type == "pdf":
         return _parse_pdf(data, warnings)
@@ -191,7 +191,7 @@ def parse_document(filename: str, data: bytes) -> ParsedDocument:
         return _parse_docx(data, warnings)
     text = _clean(_decode_text(data, warnings))
     if not text:
-        raise DocumentParseError("文件中没有文字。")
+        raise DocumentParseError("ファイルにテキストが含まれていません。")
     return ParsedDocument(file_type, [TextBlock(text=text)], warnings=warnings)
 
 
@@ -231,7 +231,7 @@ def preview_text(parsed: ParsedDocument, limit: int = 20000) -> Tuple[str, bool]
     pieces = []
     for block in parsed.blocks:
         pieces.append(
-            f"--- 第 {block.page} 页 ---\n{block.text}" if block.page else block.text
+            f"--- {block.page} ページ ---\n{block.text}" if block.page else block.text
         )
     text = "\n\n".join(pieces)
     return (text[:limit], True) if len(text) > limit else (text, False)

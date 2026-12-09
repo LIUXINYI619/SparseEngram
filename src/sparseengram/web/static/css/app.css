@@ -35,7 +35,7 @@
   --radius-sm: 6px;
   --shadow: 0 1px 2px rgba(15, 29, 58, 0.06), 0 1px 3px rgba(15, 29, 58, 0.06);
   --shadow-lg: 0 12px 32px rgba(15, 29, 58, 0.16);
-  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
 }
 
@@ -81,7 +81,7 @@ svg.icon { flex: none; vertical-align: middle; }
 .nav a.active { background: var(--sidebar-active); color: #fff; box-shadow: 0 4px 12px rgba(44, 91, 216, 0.35); }
 .sidebar-status { margin-top: auto; padding: 14px 16px 18px; border-top: 1px solid var(--sidebar-line); font-size: 12px; display: flex; flex-direction: column; gap: 9px; }
 .status-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.status-line .label { color: var(--sidebar-text); opacity: 0.75; flex: none; width: 52px; }
+.status-line .label { color: var(--sidebar-text); opacity: 0.75; flex: none; width: 84px; }
 .status-line .value { color: var(--sidebar-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #8a94ab; }
 .dot.ok { background: #31c48d; box-shadow: 0 0 0 3px rgba(49, 196, 141, 0.18); }
@@ -255,6 +255,8 @@ svg.icon { flex: none; vertical-align: middle; }
 .job-msg { font-size: 12px; color: var(--muted); margin: 5px 0 6px; }
 .job-error { font-size: 12px; color: var(--danger); margin-top: 4px; word-break: break-word; }
 .tray-head { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-bottom: 1px solid var(--border); font-weight: 650; font-size: 13px; position: sticky; top: 0; background: var(--surface); }
+.job-tray .tray-head { flex-wrap: wrap; }
+.job-tray .tray-head > .muted { order: 1; flex-basis: 100%; }
 
 /* ------------------------------------------------------------------ chat */
 .chat { display: flex; width: 100%; height: 100%; }

@@ -38,7 +38,7 @@ class JobContext:
 
     def check(self) -> None:
         if self.job_id in self.manager._cancel_requests:
-            raise JobCancelled("任务已取消")
+            raise JobCancelled("タスクはキャンセルされました")
 
     def progress(self, fraction: float, message: Optional[str] = None) -> None:
         """Report progress in [0, 1]; also the point where cancellation takes effect."""
@@ -96,9 +96,9 @@ class JobManager:
         retry_of: Optional[str] = None,
     ) -> Dict[str, Any]:
         if kind not in self.handlers:
-            raise ValueError(f"Unknown job kind {kind!r}.")
+            raise ValueError(f"不明なタスクの種類です：{kind!r}")
         job = self.repository.create_job(kind, title, payload, retry_of=retry_of)
-        self._event(job["id"], "已加入队列")
+        self._event(job["id"], "実行待ちのキューに追加しました")
         self._idle.clear()
         self._queue.put(job["id"])
         return self.get(job["id"])
@@ -109,12 +109,12 @@ class JobManager:
             raise KeyError(job_id)
         if job["status"] == "queued":
             self.repository.update_job(
-                job_id, status="cancelled", message="已取消", finished_at=time.time()
+                job_id, status="cancelled", message="キャンセル済み", finished_at=time.time()
             )
-            self._event(job_id, "已取消（尚未开始）")
+            self._event(job_id, "開始前にキャンセルしました")
         elif job["status"] == "running":
             self._cancel_requests.add(job_id)
-            self._event(job_id, "已请求取消，将在当前步骤结束后停止")
+            self._event(job_id, "キャンセルを受け付けました。現在の処理が終わり次第停止します")
         return self.get(job_id)
 
     def retry(self, job_id: str) -> Dict[str, Any]:
@@ -122,7 +122,7 @@ class JobManager:
         if job is None:
             raise KeyError(job_id)
         if job["status"] not in ("failed", "cancelled", "interrupted"):
-            raise ValueError("只能重试失败、已取消或被中断的任务。")
+            raise ValueError("再試行できるのは、失敗・キャンセル・中断したタスクのみです。")
         return self.submit(job["kind"], job["payload"], job["title"], retry_of=job_id)
 
     def get(self, job_id: str) -> Optional[Dict[str, Any]]:
@@ -151,7 +151,7 @@ class JobManager:
             if job and job["status"] in TERMINAL_STATES:
                 return job
             time.sleep(0.02)
-        raise TimeoutError(f"Job {job_id} did not finish within {timeout} seconds.")
+        raise TimeoutError(f"タスク {job_id} が {timeout} 秒以内に完了しませんでした。")
 
     def wait_idle(self, timeout: float = 30.0) -> bool:
         return self._idle.wait(timeout)
@@ -207,10 +207,10 @@ class JobManager:
             job_id,
             status="running",
             started_at=time.time(),
-            message="开始执行",
+            message="実行を開始しました",
             progress=0.0,
         )
-        self._event(job_id, "开始执行")
+        self._event(job_id, "実行を開始しました")
         context = JobContext(self, job_id)
         try:
             result = self.handlers[job["kind"]](context, job["payload"])
@@ -218,10 +218,10 @@ class JobManager:
             self.repository.update_job(
                 job_id,
                 status="cancelled",
-                message="已取消，记忆保持在上一个版本",
+                message="キャンセルしました。メモリは前のバージョンを維持しています",
                 finished_at=time.time(),
             )
-            self._event(job_id, "已取消，记忆保持在上一个版本")
+            self._event(job_id, "キャンセルしました。メモリは前のバージョンを維持しています")
         except Exception as exc:
             logger.exception("Job %s failed", job_id)
             detail = f"{type(exc).__name__}: {exc}"
@@ -229,20 +229,20 @@ class JobManager:
                 job_id,
                 status="failed",
                 error=detail,
-                message="任务失败",
+                message="タスクに失敗しました",
                 finished_at=time.time(),
             )
-            self._event(job_id, f"失败：{detail}")
+            self._event(job_id, f"失敗：{detail}")
             self._event(job_id, traceback.format_exc(limit=3).strip().splitlines()[-1])
         else:
             self.repository.update_job(
                 job_id,
                 status="succeeded",
                 progress=1.0,
-                message="已完成",
+                message="完了しました",
                 result=result,
                 finished_at=time.time(),
             )
-            self._event(job_id, "已完成")
+            self._event(job_id, "完了しました")
         finally:
             self._cancel_requests.discard(job_id)

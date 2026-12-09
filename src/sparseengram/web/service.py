@@ -67,11 +67,11 @@ SAMPLE_PASSAGE = (
     "In 2025 he was no longer responsible for it, and Li Si took over the project."
 )
 INGEST_PHASES = {
-    "passages": (0.03, 0.12, "编码原文片段"),
-    "extraction": (0.12, 0.85, "抽取情景记忆痕迹"),
-    "engrams": (0.85, 0.90, "编码记忆痕迹"),
-    "addresses": (0.90, 0.93, "写入稀疏地址"),
-    "saving": (0.93, 0.95, "保存记忆"),
+    "passages": (0.03, 0.12, "原文チャンクをエンコードしています"),
+    "extraction": (0.12, 0.85, "文脈を含む記憶痕跡を抽出しています"),
+    "engrams": (0.85, 0.90, "記憶痕跡をエンコードしています"),
+    "addresses": (0.90, 0.93, "疎アドレスを登録しています"),
+    "saving": (0.93, 0.95, "メモリを保存しています"),
 }
 
 
@@ -146,7 +146,7 @@ class RemoteLLM(BaseLLM):
     def __init__(self) -> None:
         super().__init__()
         self._inner: Optional[BaseLLM] = None
-        self.reason = "尚未配置"
+        self.reason = "未設定"
         self._local = threading.local()
         self._extraction_tracker: Optional[UsageTracker] = None
         self._swap_lock = threading.Lock()
@@ -154,7 +154,7 @@ class RemoteLLM(BaseLLM):
     def configure(self, inner: Optional[BaseLLM], reason: Optional[str] = None) -> None:
         with self._swap_lock:
             previous, self._inner = self._inner, inner
-            self.reason = reason or ("" if inner is not None else "尚未配置")
+            self.reason = reason or ("" if inner is not None else "未設定")
         if previous is not None and previous is not inner:
             try:
                 previous.close()
@@ -172,7 +172,7 @@ class RemoteLLM(BaseLLM):
     def _generate(self, messages, *, purpose, max_tokens, json_mode) -> LLMResponse:
         inner = self._inner
         if inner is None:
-            raise LLMUnavailable(f"远程大语言模型不可用：{self.reason}")
+            raise LLMUnavailable(f"リモートの大規模言語モデルを利用できません：{self.reason}")
         response = inner.generate(
             messages, purpose=purpose, max_tokens=max_tokens, json_mode=json_mode
         )
@@ -206,7 +206,7 @@ class RemoteLLM(BaseLLM):
             self._extraction_tracker = None
 
     def close(self) -> None:
-        self.configure(None, "已关闭")
+        self.configure(None, "無効")
 
 
 # ====================================================================== service
@@ -271,7 +271,7 @@ class StudioService:
         self.jobs.start()
         for job in self.jobs.recovered:
             self.notices.append(
-                f"任务「{job['title']}」在上次退出时未完成，记忆已保持在上一个完整版本，可在任务列表中重试。"
+                f"タスク「{job['title']}」は前回の終了時に完了していませんでした。メモリは直前の完全なバージョンを維持しています。タスク一覧から再試行できます。"
             )
         self.request_encoder_load()
 
@@ -286,7 +286,7 @@ class StudioService:
         try:
             return (settings or self.settings).to_engram_config(self.data_dir)
         except ValueError as exc:
-            raise StudioError(f"设置无效：{exc}") from exc
+            raise StudioError(f"設定が無効です：{exc}") from exc
 
     def _api_key(
         self, settings: Optional[StudioSettings] = None
@@ -337,7 +337,7 @@ class StudioService:
         clear_api_key: bool = False,
     ) -> Dict[str, Any]:
         if section == "address":
-            raise ConflictError("修改稀疏地址配置需要重建索引，请使用“重建地址索引”。")
+            raise ConflictError("疎アドレスの設定を変更するには、インデックスの再構築が必要です。「アドレスインデックスを再構築」を使用してください。")
         try:
             updated = self.settings.with_section(section, values)
         except (TypeError, ValueError) as exc:
@@ -350,13 +350,13 @@ class StudioService:
             )
             if identity_changed and not self._memory_empty():
                 raise ConflictError(
-                    "更换编码器模型会改变向量空间，需要重新编码全部记忆。请使用“用新编码器重建记忆”。"
+                    "エンコーダーモデルを変更するとベクトル空間が変わるため、すべてのメモリを再エンコードする必要があります。新しいエンコーダーでメモリを再構築してください。"
                 )
             self._save_settings(updated)
             replacement = ManagedEncoder(config, factory=self._encoder_factory)
             previous, self.encoder = self.encoder, replacement
             if identity_changed:
-                self._create_empty_version("按新编码器初始化空记忆")
+                self._create_empty_version("新しいエンコーダーで空のメモリを初期化")
                 self._open_reader()
             else:
                 with self._reader_lock:
@@ -427,7 +427,7 @@ class StudioService:
 
     def _prepare_memory(self) -> None:
         if self.store.current() is None:
-            self._create_empty_version("初始化记忆")
+            self._create_empty_version("メモリを初期化")
         self._open_reader()
 
     def _open_reader(self) -> None:
@@ -436,12 +436,12 @@ class StudioService:
             reader = self._open_engram(current.path, read_only=True)
         except MemoryConsistencyError as exc:
             if self._version_is_empty(current):
-                self._create_empty_version("按当前设置重新初始化空记忆")
+                self._create_empty_version("現在の設定で空のメモリを再初期化")
                 reader = self._open_engram(self.store.current().path, read_only=True)
             else:
                 with self._reader_lock:
                     self._reader = None
-                    self.memory_error = f"当前设置与已保存的记忆不一致：{exc}"
+                    self.memory_error = f"現在の設定が保存済みのメモリと一致していません：{exc}"
                 return
         self._swap_reader(reader)
 
@@ -454,7 +454,7 @@ class StudioService:
         with self._reader_lock:
             reader = self._reader
         if reader is None:
-            raise UnavailableError(self.memory_error or "记忆尚未就绪。")
+            raise UnavailableError(self.memory_error or "メモリの準備がまだできていません。")
         return reader
 
     def _memory_empty(self) -> bool:
@@ -495,14 +495,14 @@ class StudioService:
                     prepare(version.path)
                 engram = self._open_engram(version.path, False, writer_config, encoder)
                 result, details = operation(engram)
-                context.progress(0.97, "校验新的记忆版本")
+                context.progress(0.97, "メモリの新しいバージョンを検証しています")
                 reader = self._open_engram(
                     version.path, True, reader_config or writer_config, encoder
                 )
                 expected, actual = self._counts(engram), self._counts(reader)
                 if expected != actual:
                     raise RuntimeError(
-                        f"新版本校验失败：写入后 {expected}，重新读取 {actual}"
+                        f"新しいバージョンの検証に失敗しました。書き込み後：{expected}、再読み込み後：{actual}"
                     )
                 details = {**details, "job_id": context.job_id, "counts": actual}
                 self.store.commit(version, label, details)
@@ -516,7 +516,7 @@ class StudioService:
     def _document(self, document_id: str) -> Dict[str, Any]:
         document = self.repo.get_document(document_id)
         if document is None:
-            raise NotFoundError("资料不存在。")
+            raise NotFoundError("資料が見つかりません。")
         return document
 
     def _stable_status(self, document: Dict[str, Any]) -> str:
@@ -591,7 +591,7 @@ class StudioService:
                 self.repo.update_document(
                     document["id"],
                     status=self._stable_status(document),
-                    error="上次操作被中断，记忆保持在上一个完整版本。",
+                    error="前回の操作は中断されました。メモリは直前の完全なバージョンを維持しています。",
                 )
 
     def _restore_documents(self, document_ids: Iterable[str], error: str) -> None:
@@ -605,7 +605,7 @@ class StudioService:
     @staticmethod
     def _require_idle(document: Dict[str, Any]) -> None:
         if document["status"] in TRANSIENT_DOCUMENT_STATES:
-            raise ConflictError("该资料正在处理中，请等待当前任务完成。")
+            raise ConflictError("この資料は処理中です。現在のタスクが完了するまでお待ちください。")
 
     # ================================================================== documents API
     def list_documents(self, include_superseded: bool = False) -> List[Dict[str, Any]]:
@@ -624,7 +624,7 @@ class StudioService:
                 document["filename"], self.files.read(document_id, document["filename"])
             )
         except (OSError, DocumentParseError) as exc:
-            raise StudioError(f"无法读取原文件：{exc}") from exc
+            raise StudioError(f"元のファイルを読み込めません：{exc}") from exc
         text, truncated = preview_text(parsed)
         return {
             "text": text,
@@ -675,7 +675,7 @@ class StudioService:
             if family is None or document["family_id"] != family["family_id"]
         ]
         if duplicates:
-            raise StudioError(f"相同的文件已存在：{duplicates[0]['title']}")
+            raise StudioError(f"同じファイルがすでに存在します：{duplicates[0]['title']}")
         title = (
             family["title"]
             if family
@@ -706,7 +706,7 @@ class StudioService:
     def rechunk_document(self, document_id: str, chunk_tokens: int) -> Dict[str, Any]:
         document = self._document(document_id)
         if document["in_memory"] or document["status"] != "parsed":
-            raise ConflictError("只能调整尚未写入记忆的资料的切分长度。")
+            raise ConflictError("分割サイズを変更できるのは、まだメモリに登録していない資料のみです。")
         parsed = parse_document(
             document["filename"], self.files.read(document_id, document["filename"])
         )
@@ -739,14 +739,14 @@ class StudioService:
             self._require_idle(document)
             if document["in_memory"]:
                 raise ConflictError(
-                    f"「{document['title']}」已在记忆中；如需更新内容请使用“替换新版本”。"
+                    f"「{document['title']}」は登録済みです。内容を更新する場合は、新しいバージョンに差し替えてください。"
                 )
         if stage is not None and int(stage) < 1:
-            raise StudioError("写入阶段必须是正整数。")
+            raise StudioError("登録ステージは1以上の整数で指定してください。")
         for document in documents:
             self.repo.update_document(document["id"], status="queued", error=None)
         titles = "、".join(document["title"] for document in documents[:3]) + (
-            " 等" if len(documents) > 3 else ""
+            " ほか" if len(documents) > 3 else ""
         )
         return self.jobs.submit(
             "ingest",
@@ -755,7 +755,7 @@ class StudioService:
                 "stage": stage,
                 "mode": "all",
             },
-            f"写入记忆：{titles}",
+            f"メモリに登録：{titles}",
         )
 
     def retry_document(self, document_id: str) -> Dict[str, Any]:
@@ -764,7 +764,7 @@ class StudioService:
         if not document["in_memory"]:
             return self.ingest_documents([document_id], document["stage"])
         if not self.repo.chunks(document_id, status="failed"):
-            raise ConflictError("该资料没有失败的片段。")
+            raise ConflictError("この資料に処理が失敗したチャンクはありません。")
         self.repo.update_document(document_id, status="queued", error=None)
         return self.jobs.submit(
             "ingest",
@@ -773,7 +773,7 @@ class StudioService:
                 "stage": document["stage"],
                 "mode": "failed",
             },
-            f"重试失败片段：{document['title']}",
+            f"失敗したチャンクを再試行：{document['title']}",
         )
 
     def delete_document(self, document_id: str) -> Dict[str, Any]:
@@ -789,7 +789,7 @@ class StudioService:
             "job": self.jobs.submit(
                 "withdraw",
                 {"document_id": document_id},
-                f"撤回资料：{document['title']}",
+                f"資料をメモリから削除：{document['title']}",
             ),
         }
 
@@ -805,7 +805,7 @@ class StudioService:
         old = self._document(document_id)
         self._require_idle(old)
         if not old["in_memory"]:
-            raise ConflictError("该资料尚未写入记忆，直接删除后重新上传即可。")
+            raise ConflictError("この資料はまだメモリに登録されていません。削除してから再度アップロードしてください。")
         new = self._create_document(
             filename,
             data,
@@ -818,7 +818,7 @@ class StudioService:
         job = self.jobs.submit(
             "replace",
             {"old_id": old["id"], "new_id": new["id"], "stage": stage},
-            f"替换为新版本：{old['title']} v{new['version']}",
+            f"新しいバージョンに差し替え：{old['title']} v{new['version']}",
         )
         return {"document": self.repo.get_document(new["id"]), "job": job}
 
@@ -832,7 +832,7 @@ class StudioService:
         return self.jobs.submit(
             "load_encoder",
             {},
-            f"加载语义编码器：{self.settings.encoder.name if self.settings.encoder.provider != 'hashing' else '哈希编码器'}",
+            f"意味エンコーダーを読み込み：{self.settings.encoder.name if self.settings.encoder.provider != 'hashing' else 'ハッシュエンコーダー'}",
         )
 
     def _ensure_encoder(
@@ -840,7 +840,7 @@ class StudioService:
     ) -> None:
         encoder = encoder or self.encoder
         if not encoder.loaded:
-            context.progress(0.01, "加载语义编码器")
+            context.progress(0.01, "意味エンコーダーを読み込んでいます")
             encoder.load()
 
     def _job_load_encoder(
@@ -848,7 +848,7 @@ class StudioService:
     ) -> Dict[str, Any]:
         context.progress(
             0.05,
-            f"加载编码器：{self.encoder.identity().get('model', self.encoder.provider)}",
+            f"エンコーダーを読み込み：{self.encoder.identity().get('model', self.encoder.provider)}",
         )
         info = self.encoder.load()
         if self._reader is None:
@@ -917,7 +917,7 @@ class StudioService:
             }
             chunks.extend(self._chunk_records(document, rows, document_stage))
         if not chunks:
-            raise StudioError("没有需要写入的片段。")
+            raise StudioError("登録するチャンクがありません。")
         report = engram.ingest(
             chunks, stage=stage, progress=self._ingest_progress(context, low, high)
         )
@@ -961,7 +961,7 @@ class StudioService:
                 document for document in documents if not document["in_memory"]
             ]
             if not documents:
-                return {"skipped": True, "reason": "所有资料都已在记忆中"}
+                return {"skipped": True, "reason": "すべての資料がメモリに登録済みです"}
         ids = [document["id"] for document in documents]
         for document_id in ids:
             self.repo.update_document(document_id, status="ingesting")
@@ -983,16 +983,16 @@ class StudioService:
             with self.llm.track_extraction() as usage:
                 report, details = self._write_version(
                     context,
-                    f"写入 {len(documents)} 份资料（阶段 {payload.get('stage') or '自动'}）",
+                    f"資料 {len(documents)} 件を登録（ステージ {payload.get('stage') or '自動'}）",
                     operation,
                 )
         except BaseException as exc:
             self._restore_documents(
                 ids,
                 (
-                    f"写入未完成：{exc}"
+                    f"登録が完了しませんでした：{exc}"
                     if not isinstance(exc, KeyboardInterrupt)
-                    else "写入被中断"
+                    else "登録が中断されました"
                 ),
             )
             raise
@@ -1011,12 +1011,12 @@ class StudioService:
         passages = {row["passage_id"] for row in self.repo.chunks(document["id"])}
 
         def operation(engram: SparseEngram):
-            context.progress(0.2, "检查共享片段")
+            context.progress(0.2, "共有チャンクを確認しています")
             shared = self.repo.passages_referenced_elsewhere(
                 passages, exclude_document_ids=[document["id"]]
             )
             targets = sorted(passages - shared)
-            context.progress(0.5, f"撤回 {len(targets)} 个片段")
+            context.progress(0.5, f"{len(targets)} 件のチャンクをメモリから削除しています")
             outcome = (
                 engram.withdraw(targets)
                 if targets
@@ -1033,10 +1033,10 @@ class StudioService:
 
         try:
             outcome, details = self._write_version(
-                context, f"撤回资料：{document['title']}", operation
+                context, f"資料をメモリから削除：{document['title']}", operation
             )
         except BaseException as exc:
-            self._restore_documents([document["id"]], f"撤回未完成：{exc}")
+            self._restore_documents([document["id"]], f"メモリからの削除が完了しませんでした：{exc}")
             raise
         self._apply_document_updates(details["document_updates"])
         return {**outcome, "counts": details["counts"]}
@@ -1062,7 +1062,7 @@ class StudioService:
                     exclude_document_ids=[old["id"]],
                     extra_document_ids=[new["id"]],
                 )
-                context.progress(0.9, "撤回旧版本独有的片段")
+                context.progress(0.9, "旧バージョンにしかないチャンクをメモリから削除しています")
                 withdrawn = (
                     engram.withdraw(sorted(old_passages - kept))
                     if old_passages - kept
@@ -1077,12 +1077,12 @@ class StudioService:
 
             with self.llm.track_extraction() as usage:
                 outcome, details = self._write_version(
-                    context, f"替换资料：{old['title']} → v{new['version']}", operation
+                    context, f"資料を差し替え：{old['title']} → v{new['version']}", operation
                 )
         except BaseException as exc:
-            self._restore_documents([old["id"]], f"替换未完成：{exc}")
+            self._restore_documents([old["id"]], f"差し替えが完了しませんでした：{exc}")
             self.repo.update_document(
-                new["id"], status="parsed", error=f"替换未完成：{exc}"
+                new["id"], status="parsed", error=f"差し替えが完了しませんでした：{exc}"
             )
             raise
         self._apply_document_updates(details["document_updates"])
@@ -1095,7 +1095,7 @@ class StudioService:
             raise StudioError(str(exc)) from exc
         self.engram_config(updated)
         return self.jobs.submit(
-            "rebuild_index", {"address": asdict(updated.address)}, "重建稀疏地址索引"
+            "rebuild_index", {"address": asdict(updated.address)}, "疎アドレスインデックスを再構築"
         )
 
     def _job_rebuild_index(
@@ -1105,13 +1105,13 @@ class StudioService:
         new_config = self.engram_config(updated)
 
         def operation(engram: SparseEngram):
-            context.progress(0.3, "按新配置重写全部记忆痕迹的地址")
+            context.progress(0.3, "新しい設定ですべての記憶痕跡のアドレスを再登録しています")
             outcome = engram.rebuild_address_index(**payload["address"])
             outcome.pop("memory", None)
             return outcome, {}
 
         outcome, details = self._write_version(
-            context, "重建稀疏地址索引", operation, reader_config=new_config
+            context, "疎アドレスインデックスを再構築", operation, reader_config=new_config
         )
         self._save_settings(replace(self.settings, address=updated.address))
         return {
@@ -1129,7 +1129,7 @@ class StudioService:
         return self.jobs.submit(
             "reencode",
             {"encoder": asdict(updated.encoder)},
-            f"用新编码器重建记忆：{updated.encoder.name}",
+            f"新しいエンコーダーでメモリを再構築：{updated.encoder.name}",
         )
 
     def _job_reencode(
@@ -1138,7 +1138,7 @@ class StudioService:
         updated = self.settings.with_section("encoder", payload["encoder"])
         config = self.engram_config(updated)
         new_encoder = ManagedEncoder(config, factory=self._encoder_factory)
-        context.progress(0.02, "加载新编码器")
+        context.progress(0.02, "新しいエンコーダーを読み込んでいます")
         new_encoder.load()
         current = self.store.current()
         documents = self.repo.in_memory_documents()
@@ -1180,7 +1180,7 @@ class StudioService:
             with self.llm.track_extraction() as usage:
                 outcome, details = self._write_version(
                     context,
-                    f"用新编码器重建记忆：{updated.encoder.name}",
+                    f"新しいエンコーダーでメモリを再構築：{updated.encoder.name}",
                     operation,
                     writer_config=config,
                     encoder=new_encoder,
@@ -1201,8 +1201,8 @@ class StudioService:
         if not self.encoder.loaded:
             state = self.encoder.status()
             if state["state"] == "error":
-                raise UnavailableError(f"语义编码器加载失败：{state['error']}")
-            raise UnavailableError("语义编码器正在加载，请稍候。")
+                raise UnavailableError(f"意味エンコーダーを読み込めませんでした：{state['error']}")
+            raise UnavailableError("意味エンコーダーを読み込んでいます。しばらくお待ちください。")
 
     def _engram_labels(
         self, reader: SparseEngram, engram_ids: Iterable[str]
@@ -1270,7 +1270,7 @@ class StudioService:
         reader = self._reader_or_raise()
         self._require_encoder_ready()
         if variant not in (None, "", "full") and variant not in RETRIEVAL_VARIANTS:
-            raise StudioError(f"未知的检索变体：{variant}")
+            raise StudioError(f"不明な検索方式です：{variant}")
         variant = None if variant in (None, "", "full") else variant
         error = None
         started = time.perf_counter()
@@ -1281,9 +1281,9 @@ class StudioService:
                     try:
                         run = reader.answer(run, variant=variant)
                     except Exception as exc:
-                        error = f"答案生成失败：{type(exc).__name__}: {exc}"
+                        error = f"回答を生成できませんでした：{type(exc).__name__}: {exc}"
             except Exception as exc:
-                raise StudioError(f"检索失败：{type(exc).__name__}: {exc}") from exc
+                raise StudioError(f"検索に失敗しました：{type(exc).__name__}: {exc}") from exc
         result = run[0]
         trace = result.trace.to_dict()
         current = self.store.current()
@@ -1321,13 +1321,13 @@ class StudioService:
     ) -> Dict[str, Any]:
         question = (question or "").strip()
         if not question:
-            raise StudioError("问题不能为空。")
+            raise StudioError("質問を入力してください。")
         if mode not in ("answer", "recall"):
-            raise StudioError("mode 必须是 answer 或 recall。")
+            raise StudioError("mode は answer または recall を指定してください。")
         payload = self._run_question(question, mode, variant)
         if conversation_id:
             if self.repo.get_conversation(conversation_id) is None:
-                raise NotFoundError("会话不存在。")
+                raise NotFoundError("チャットが見つかりません。")
         else:
             conversation_id = self.repo.create_conversation(question[:40])["id"]
         self.repo.add_message(
@@ -1349,12 +1349,12 @@ class StudioService:
     ) -> Dict[str, Any]:
         question = (question or "").strip()
         if not question:
-            raise StudioError("问题不能为空。")
+            raise StudioError("質問を入力してください。")
         variants = list(
             dict.fromkeys(variants or ["full", "no_priming", "no_sdm", "neither"])
         )
         if len(variants) > len(RETRIEVAL_VARIANTS):
-            raise StudioError("变体数量过多。")
+            raise StudioError("選択した検索方式が多すぎます。")
         results = []
         for variant in variants:
             payload = self._run_question(question, "recall", variant)
@@ -1376,7 +1376,7 @@ class StudioService:
     def message(self, message_id: str) -> Dict[str, Any]:
         message = self.repo.get_message(message_id)
         if message is None:
-            raise NotFoundError("记录不存在。")
+            raise NotFoundError("記録が見つかりません。")
         return message
 
     # ================================================================== memory exploration
@@ -1470,7 +1470,7 @@ class StudioService:
     def engram_detail(self, engram_id: str) -> Dict[str, Any]:
         reader = self._reader_or_raise()
         if not reader.fabric.has_engram(engram_id):
-            raise NotFoundError("记忆痕迹不存在（可能已随资料撤回）。")
+            raise NotFoundError("記憶痕跡が見つかりません。資料とともにメモリから削除された可能性があります。")
         detail = reader.describe_engram(engram_id)
         documents = self.repo.sources_for_passages(
             link["passage_id"] for link in detail["evidence"]

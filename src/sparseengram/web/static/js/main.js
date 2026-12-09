@@ -15,11 +15,11 @@ const VIEWS = {
   settings: settingsView,
 };
 const NAV = [
-  ['chat', '知识问答', 'chat'],
-  ['documents', '资料管理', 'files'],
-  ['memory', '记忆探索', 'nodes'],
-  ['diagnostics', '运行诊断', 'activity'],
-  ['settings', '模型设置', 'sliders'],
+  ['chat', '資料に質問', 'chat'],
+  ['documents', '資料管理', 'files'],
+  ['memory', 'メモリを探す', 'nodes'],
+  ['diagnostics', '実行ログ', 'activity'],
+  ['settings', 'モデル設定', 'sliders'],
 ];
 
 const listeners = new Map();
@@ -82,7 +82,7 @@ async function route() {
     await view.render(root, { app, param, actions });
   } catch (error) {
     console.error(error);
-    append(root, h('div', { class: 'alert danger' }, icon('alert', 16), h('div', {}, `页面加载失败：${error.message}`)));
+    append(root, h('div', { class: 'alert danger' }, icon('alert', 16), h('div', {}, `ページを読み込めませんでした：${error.message}`)));
   }
 }
 
@@ -106,18 +106,18 @@ async function refreshStatus() {
 function renderSidebarStatus(status, error) {
   const host = clear(document.getElementById('sidebar-status'));
   if (!status) {
-    host.append(statusLine('服务', 'bad', '未连接', error));
+    host.append(statusLine('サービス', 'bad', '未接続', error));
     return;
   }
   const llm = status.llm;
-  host.append(statusLine('远程模型', llm.available ? 'ok' : 'bad', llm.model, llm.available ? `${llm.model} @ ${llm.endpoint}` : `不可用：${llm.reason}`));
+  host.append(statusLine('リモートモデル', llm.available ? 'ok' : 'bad', llm.model, llm.available ? `${llm.model} @ ${llm.endpoint}` : `利用できません：${llm.reason}`));
   const encoder = status.encoder;
   const encoderDot = { ready: 'ok', loading: 'busy', error: 'bad' }[encoder.state] || '';
   const encoderName = (encoder.identity && encoder.identity.model) || encoder.provider;
-  const encoderText = { ready: encoderName, loading: '加载中…', error: '加载失败', not_loaded: '未加载' }[encoder.state] || encoder.state;
-  host.append(statusLine('编码器', encoderDot, encoderText, encoder.error || `${encoder.provider} · ${encoderName}${encoder.info && encoder.info.device ? ` · ${encoder.info.device}` : ''}`));
+  const encoderText = { ready: encoderName, loading: '読み込み中…', error: '読み込み失敗', not_loaded: '未読み込み' }[encoder.state] || encoder.state;
+  host.append(statusLine('エンコーダー', encoderDot, encoderText, encoder.error || `${encoder.provider} · ${encoderName}${encoder.info && encoder.info.device ? ` · ${encoder.info.device}` : ''}`));
   const memory = status.memory;
-  host.append(statusLine('记忆', memory.error ? 'bad' : 'ok', memory.error ? '不一致' : `${memory.version || '—'} · ${memory.engrams ?? 0} 条`, memory.error || `${memory.engrams ?? 0} 条记忆痕迹，${memory.passages ?? 0} 个原文片段，阶段 ${memory.latest_stage ?? 0}`));
+  host.append(statusLine('メモリ', memory.error ? 'bad' : 'ok', memory.error ? '不整合あり' : `${memory.version || '—'} · ${memory.engrams ?? 0} 件`, memory.error || `記憶痕跡 ${memory.engrams ?? 0} 件、原文チャンク ${memory.passages ?? 0} 件、ステージ ${memory.latest_stage ?? 0}`));
 }
 
 // ------------------------------------------------------------------ job tray
@@ -152,9 +152,9 @@ async function pollJobs() {
 function jobItem(job) {
   const active = ACTIVE.has(job.status);
   const actions = h('div', { class: 'row', style: { gap: '4px' } });
-  if (active) actions.append(button('取消', { size: 'sm', tone: 'ghost', onClick: async () => { await api.post(`/api/jobs/${job.id}/cancel`); pollJobs(); } }));
+  if (active) actions.append(button('キャンセル', { size: 'sm', tone: 'ghost', onClick: async () => { await api.post(`/api/jobs/${job.id}/cancel`); pollJobs(); } }));
   if (['failed', 'cancelled', 'interrupted'].includes(job.status)) {
-    actions.append(button('重试', { size: 'sm', tone: 'ghost', icon: 'refresh', onClick: async () => { try { app.trackJob(await api.post(`/api/jobs/${job.id}/retry`)); } catch (error) { toast(error.message, 'error'); } } }));
+    actions.append(button('再試行', { size: 'sm', tone: 'ghost', icon: 'refresh', onClick: async () => { try { app.trackJob(await api.post(`/api/jobs/${job.id}/retry`)); } catch (error) { toast(error.message, 'error'); } } }));
   }
   const events = job.events || [];
   return h('div', { class: 'job' },
@@ -163,7 +163,7 @@ function jobItem(job) {
     active ? progressBar(job.progress, job.status === 'queued' || !job.progress) : null,
     job.error ? h('div', { class: 'job-error' }, job.error) : null,
     h('div', { class: 'row', style: { marginTop: '6px', justifyContent: 'space-between' } },
-      events.length ? h('details', { class: 'small muted' }, h('summary', {}, `过程记录（${events.length}）`), h('div', { class: 'pre small', style: { maxHeight: '160px', overflow: 'auto' } }, events.map((event) => `${new Date(event.time * 1000).toLocaleTimeString()}  ${event.message}`).join('\n'))) : h('span'),
+      events.length ? h('details', { class: 'small muted' }, h('summary', {}, `処理ログ（${events.length} 件）`), h('div', { class: 'pre small', style: { maxHeight: '160px', overflow: 'auto' } }, events.map((event) => `${new Date(event.time * 1000).toLocaleTimeString('ja-JP')}  ${event.message}`).join('\n'))) : h('span'),
       actions));
 }
 
@@ -172,13 +172,13 @@ function renderTray() {
   const toggle = clear(document.getElementById('job-toggle'));
   const jobs = [...tray.jobs.values()].sort((a, b) => b.created_at - a.created_at).slice(0, 12);
   const active = jobs.filter((job) => ACTIVE.has(job.status));
-  toggle.append(h('button', { class: `tray-toggle ${active.length ? 'busy' : ''}`, onclick: () => { tray.open = !tray.open; renderTray(); }, title: '后台任务' },
+  toggle.append(h('button', { class: `tray-toggle ${active.length ? 'busy' : ''}`, onclick: () => { tray.open = !tray.open; renderTray(); }, title: 'バックグラウンドタスク' },
     active.length ? h('span', { class: 'spinner', style: { borderColor: 'rgba(255,255,255,.3)', borderTopColor: '#fff', width: '14px', height: '14px' } }) : icon('layers', 15),
-    active.length ? `${active.length} 个任务进行中` : '后台任务'));
+    active.length ? `${active.length} 件のタスクを実行中` : 'バックグラウンドタスク'));
   if (!tray.open) return;
   host.append(h('div', { class: 'tray-panel' },
-    h('div', { class: 'tray-head' }, icon('layers', 16), '后台任务', h('span', { class: 'muted small', style: { fontWeight: 400 } }, '依次执行；失败或取消不会改动当前记忆'), h('span', { style: { flex: 1 } }), button('', { icon: 'x', tone: 'ghost icon-only sm', onClick: () => { tray.open = false; renderTray(); } })),
-    jobs.length ? jobs.map(jobItem) : h('div', { class: 'muted small', style: { padding: '14px' } }, '还没有后台任务。')));
+    h('div', { class: 'tray-head' }, icon('layers', 16), 'バックグラウンドタスク', h('span', { class: 'muted small', style: { fontWeight: 400 } }, '順番に実行します。失敗・キャンセル時は現在のメモリを維持します'), h('span', { style: { flex: 1 } }), button('', { icon: 'x', tone: 'ghost icon-only sm', onClick: () => { tray.open = false; renderTray(); } })),
+    jobs.length ? jobs.map(jobItem) : h('div', { class: 'muted small', style: { padding: '14px' } }, 'バックグラウンドタスクはありません。')));
 }
 
 // ------------------------------------------------------------------ boot

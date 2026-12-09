@@ -50,7 +50,7 @@ def create_app(service: StudioService, allowed_hosts: Optional[set] = None):
             else host.split("]")[0] + "]"
         )
         if hostname not in allowed_hosts:
-            return JSONResponse({"detail": "Host not allowed."}, status_code=403)
+            return JSONResponse({"detail": "このホストからのアクセスは許可されていません。"}, status_code=403)
         if request.url.path.startswith("/api/") and request.method not in (
             "GET",
             "HEAD",
@@ -58,7 +58,7 @@ def create_app(service: StudioService, allowed_hosts: Optional[set] = None):
         ):
             if request.headers.get(CLIENT_HEADER) != "studio":
                 return JSONResponse(
-                    {"detail": "Missing client header."}, status_code=403
+                    {"detail": "クライアントヘッダーがありません。"}, status_code=403
                 )
         return await call_next(request)
 
@@ -68,13 +68,13 @@ def create_app(service: StudioService, allowed_hosts: Optional[set] = None):
 
     @app.exception_handler(KeyError)
     async def missing(request: Request, exc: KeyError):
-        return JSONResponse({"detail": f"未找到：{exc}"}, status_code=404)
+        return JSONResponse({"detail": f"見つかりません：{exc}"}, status_code=404)
 
     async def read_upload(upload: UploadFile) -> bytes:
         data = await upload.read(MAX_UPLOAD_BYTES + 1)
         if len(data) > MAX_UPLOAD_BYTES:
             raise StudioError(
-                f"文件 {upload.filename} 超过 {MAX_UPLOAD_BYTES // 1024 // 1024} MB 上限。"
+                f"ファイル {upload.filename} は上限の {MAX_UPLOAD_BYTES // 1024 // 1024} MB を超えています。"
             )
         return data
 
@@ -84,7 +84,7 @@ def create_app(service: StudioService, allowed_hosts: Optional[set] = None):
         try:
             return int(value)
         except ValueError as exc:
-            raise StudioError(f"不是有效的整数：{value}") from exc
+            raise StudioError(f"有効な整数ではありません：{value}") from exc
 
     # ------------------------------------------------------------------ pages
     @app.get("/", include_in_schema=False)
@@ -262,12 +262,12 @@ def create_app(service: StudioService, allowed_hosts: Optional[set] = None):
 
     @app.post("/api/conversations")
     def create_conversation(body: Dict[str, Any] = Body(default={})):
-        return service.repo.create_conversation((body.get("title") or "新的对话")[:80])
+        return service.repo.create_conversation((body.get("title") or "新しいチャット")[:80])
 
     @app.patch("/api/conversations/{conversation_id}")
     def rename_conversation(conversation_id: str, body: Dict[str, Any] = Body(...)):
         service.repo.rename_conversation(
-            conversation_id, (body.get("title") or "未命名对话")[:80]
+            conversation_id, (body.get("title") or "名前のないチャット")[:80]
         )
         return service.repo.get_conversation(conversation_id)
 

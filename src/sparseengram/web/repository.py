@@ -353,7 +353,7 @@ class Repository:
     ) -> Dict[str, Any]:
         job_id = new_id("job")
         self._execute(
-            "INSERT INTO jobs (id, kind, title, status, progress, message, payload, retry_of, created_at) VALUES (?, ?, ?, 'queued', 0, '等待执行', ?, ?, ?)",
+            "INSERT INTO jobs (id, kind, title, status, progress, message, payload, retry_of, created_at) VALUES (?, ?, ?, 'queued', 0, '実行待ち', ?, ?, ?)",
             (
                 job_id,
                 kind,
@@ -403,7 +403,7 @@ class Repository:
             for row in self._query("SELECT * FROM jobs WHERE status = 'running'")
         ]
         self._execute(
-            "UPDATE jobs SET status = 'interrupted', message = '程序退出时任务未完成', finished_at = ? WHERE status = 'running'",
+            "UPDATE jobs SET status = 'interrupted', message = 'アプリ終了時にタスクが未完了でした', finished_at = ? WHERE status = 'running'",
             (time.time(),),
         )
         return rows
